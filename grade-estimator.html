@@ -55,7 +55,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}
     </div>
     <div class="field">
       <label for="attend">Attendance (%)</label>
-      <p class="hint" id="attend-h">Your Roll Call Attendance percentage from Canvas, 0 to 100.</p>
+      <p class="hint" id="attend-h">Your Roll Call Attendance percentage from Canvas, 0 to 100. To count as present, you must attend the full class period. Arriving more than 5 minutes late or leaving more than 5 minutes early counts as an absence.</p>
       <input type="number" id="attend" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="attend-h attend-e">
       <p class="err" id="attend-e" aria-live="polite"></p>
     </div>
@@ -106,15 +106,15 @@ fieldset{border:0;padding:0;margin:0 0 18px}
   <thead><tr><th scope="col">Completed hours</th><th scope="col">Score</th></tr></thead>
   <tbody>
     <tr><td>Under 3</td><td>0% (you cannot take a proctored test)</td></tr>
-    <tr><td>3, 4, 5</td><td>62%, 66%, 69%</td></tr>
-    <tr><td>6, 7, 8</td><td>72%, 76%, 79%</td></tr>
-    <tr><td>9, 10, 11</td><td>82%, 86%, 89%</td></tr>
-    <tr><td>12, 13, 14</td><td>92%, 96%, 99%</td></tr>
+    <tr><td>3, 4, 5</td><td>62%, 65%, 68%</td></tr>
+    <tr><td>6, 7, 8</td><td>72%, 75%, 78%</td></tr>
+    <tr><td>9, 10, 11</td><td>82%, 85%, 88%</td></tr>
+    <tr><td>12, 13, 14</td><td>92%, 95%, 98%</td></tr>
     <tr><td>15 or more</td><td>100%</td></tr>
     <tr><td>Goal score met</td><td>At least 95%</td></tr>
   </tbody>
 </table>
-<h3>ALEKS placement tests (20%)</h3>
+<h3>ALEKS placement tests (30%)</h3>
 <table>
   <thead><tr><th scope="col">Tests completed</th><th scope="col">Score</th></tr></thead>
   <tbody>
@@ -136,13 +136,23 @@ fieldset{border:0;padding:0;margin:0 0 18px}
     <tr><td>F</td><td>Below 60%</td></tr>
   </tbody>
 </table>
-<p>Grades are not rounded up. You must complete at least one proctored placement test to pass. If you meet your goal score and have at least 90% on course assignments, you earn an A.</p>
+<h3>Category weights</h3>
+<table>
+  <thead><tr><th scope="col">Category</th><th scope="col">Weight</th></tr></thead>
+  <tbody>
+    <tr><td>Course assignments</td><td>30%</td></tr>
+    <tr><td>Attendance</td><td>10%</td></tr>
+    <tr><td>ALEKS Prep and Learning Hours</td><td>30%</td></tr>
+    <tr><td>ALEKS placement tests</td><td>30%</td></tr>
+  </tbody>
+</table>
+<p>Grades are not rounded up. You must complete at least one proctored placement test to pass. If you meet your goal score, you earn 100% for placement tests and at least 95% for ALEKS Prep and Learning Hours.</p>
 </main>
 
 <script>
 {
-const W = {assign:0.35, attend:0.15, hours:0.30, tests:0.20};
-const HOURS = [[15,100],[14,99],[13,96],[12,92],[11,89],[10,86],[9,82],[8,79],[7,76],[6,72],[5,69],[4,66],[3,62],[0,0]];
+const W = {assign:0.30, attend:0.10, hours:0.30, tests:0.30};
+const HOURS = [[15,100],[14,98],[13,95],[12,92],[11,88],[10,85],[9,82],[8,78],[7,75],[6,72],[5,68],[4,65],[3,62],[0,0]];
 const TESTS = {0:0,1:75,2:85,3:100};
 const $ = id => document.getElementById(id);
 
@@ -177,17 +187,14 @@ function update(announce){
     fin = 'F';
     notes.push('You have not completed a proctored placement test. At least one proctored test is required to pass, so your grade would be F until you take one.');
     if (goal) notes.push('A goal score only counts on a proctored test.');
-  } else if (goal && a >= 90){
-    fin = 'A';
-    notes.push('You met your goal score and have at least 90% on course assignments, so you earn an A.');
-  } else if (goal && calc !== 'A'){
-    notes.push('You met your goal score. If you raise your course assignments to at least 90%, you earn an A.');
+  } else if (goal){
+    notes.push('You met your goal score, so you earn 100% for placement tests and at least 95% for ALEKS Prep and Learning Hours.');
   }
   if (h < 3 && tests > 0) notes.push('ALEKS requires at least 3 hours before a proctored test. Check your hours.');
 
   $('letter').textContent = 'Estimated grade: ' + fin;
   $('pct').textContent = 'Estimated course percentage: ' + pct.toFixed(2) + '%';
-  const rows = [['Course assignments','35%',a],['Attendance','15%',t],['ALEKS Prep and Learning Hours','30%',hs],['ALEKS placement tests','20%',ts]];
+  const rows = [['Course assignments','30%',a],['Attendance','10%',t],['ALEKS Prep and Learning Hours','30%',hs],['ALEKS placement tests','30%',ts]];
   $('rows').innerHTML = rows.map(r => '<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+Number(r[2]).toFixed(2)+'%</td></tr>').join('');
   $('notes').innerHTML = '';
   for (const n of notes){ const p = document.createElement('p'); p.textContent = n; $('notes').appendChild(p); }
