@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math 197D Grade Estimator</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#111111,#eeeeee);--line:light-dark(#888888,#777777);--soft:light-dark(#444444,#bbbbbb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:32px;line-height:1.15;margin:0 0 8px}
+h2{font-size:22px;margin:32px 0 8px}
+p{max-width:70ch}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap}
+a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Breadcrumb"><p><a href="index.html">Math 197D home</a></p></nav>
+<h1>Math 197D Grade Estimator</h1>
+<p>Look up your Assignments percentage and your Roll Call Attendance percentage in Canvas. Look up your ALEKS Prep and Learning Hours and ALEKS Math Placement Assessment in ALEKS.</p>
+<p>Enter your current numbers to estimate your course grade. This is an estimate only; your official grade is in Canvas. Nothing you type here is saved or sent anywhere.</p>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;margin-top:16px}
+@media(max-width:700px){.tool{grid-template-columns:minmax(0,1fr)}}
+.field{margin:0 0 18px}
+label,legend{font-weight:600;display:block;margin-bottom:4px}
+.hint{font-size:15px;color:var(--soft);margin:2px 0 6px}
+input[type=number],select{font:inherit;font-size:16px;width:100%;max-width:220px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+fieldset{border:0;padding:0;margin:0 0 18px}
+.radio{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400}
+.radio input{width:22px;height:22px}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.err{color:light-dark(#a00000,#ff8a8a);font-size:15px;margin:4px 0 0}
+.result{border:2px solid var(--ink);padding:16px 20px}
+.big{font-size:clamp(36px,8vw,52px);font-weight:700;line-height:1.05;margin:4px 0}
+.notes p{margin:8px 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>
+<form class="tool" id="f" novalidate>
+  <div>
+    <div class="field">
+      <label for="assign">Course assignments (%)</label>
+      <p class="hint" id="assign-h">Your Course Assignments group percentage from Canvas, 0 to 100.</p>
+      <input type="number" id="assign" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="assign-h assign-e" value="">
+      <p class="err" id="assign-e" aria-live="polite"></p>
+    </div>
+    <div class="field">
+      <label for="attend">Attendance (%)</label>
+      <p class="hint" id="attend-h">Your Roll Call Attendance percentage from Canvas, 0 to 100.</p>
+      <input type="number" id="attend" min="0" max="100" step="0.01" inputmode="decimal" aria-describedby="attend-h attend-e">
+      <p class="err" id="attend-e" aria-live="polite"></p>
+    </div>
+    <div class="field">
+      <label for="hours">ALEKS Prep and Learning Hours</label>
+      <p class="hint" id="hours-h">Only complete hours count, and hours are not rounded up. If ALEKS shows 10 hours 50 minutes, enter 10.</p>
+      <input type="number" id="hours" min="0" max="200" step="1" inputmode="numeric" aria-describedby="hours-h hours-e">
+      <p class="err" id="hours-e" aria-live="polite"></p>
+    </div>
+    <div class="field">
+      <label for="tests">ALEKS Proctored Placement Tests</label>
+      <p class="hint" id="tests-h">Do not count the first placement test because it is the WWU practice test and is not proctored. Placement test 2 is 1 proctored test, placement test 3 is 2 proctored tests, and placement test 4 is 3 proctored tests.</p>
+      <select id="tests" aria-describedby="tests-h">
+        <option value="0">0</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3 or more</option>
+      </select>
+    </div>
+    <fieldset>
+      <legend>Did you meet your goal score on a proctored placement test?</legend>
+      <label class="radio"><input type="radio" name="goal" value="no" checked> No</label>
+      <label class="radio"><input type="radio" name="goal" value="yes"> Yes</label>
+    </fieldset>
+  </div>
+
+  <div class="result" id="out">
+    <p class="sr-only" id="sr" role="status" aria-live="polite"></p>
+    <h2 style="margin-top:0">Estimated grade</h2>
+    <p id="empty">Enter your numbers to see an estimate.</p>
+    <div id="res" hidden>
+      <p class="big" id="letter"></p>
+      <p id="pct"></p>
+      <table>
+        <caption style="text-align:left;font-weight:600;padding-bottom:4px">Your category scores</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Score</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="notes" id="notes"></div>
+    </div>
+  </div>
+</form>
+
+<h2>How scores are calculated</h2>
+<h3>ALEKS Prep and Learning Hours (30%)</h3>
+<p>Only complete hours count, and hours are not rounded up. For example, 10 hours 50 minutes counts as 10 hours.</p>
+<table>
+  <thead><tr><th scope="col">Completed hours</th><th scope="col">Score</th></tr></thead>
+  <tbody>
+    <tr><td>Under 3</td><td>0% (you cannot take a proctored test)</td></tr>
+    <tr><td>3, 4, 5</td><td>62%, 66%, 69%</td></tr>
+    <tr><td>6, 7, 8</td><td>72%, 76%, 79%</td></tr>
+    <tr><td>9, 10, 11</td><td>82%, 86%, 89%</td></tr>
+    <tr><td>12, 13, 14</td><td>92%, 96%, 99%</td></tr>
+    <tr><td>15 or more</td><td>100%</td></tr>
+    <tr><td>Goal score met</td><td>At least 95%</td></tr>
+  </tbody>
+</table>
+<h3>ALEKS placement tests (20%)</h3>
+<table>
+  <thead><tr><th scope="col">Tests completed</th><th scope="col">Score</th></tr></thead>
+  <tbody>
+    <tr><td>Goal score met on a proctored test</td><td>100%</td></tr>
+    <tr><td>Practice test and 3 proctored tests</td><td>100%</td></tr>
+    <tr><td>Practice test and 2 proctored tests</td><td>85%</td></tr>
+    <tr><td>Practice test and 1 proctored test</td><td>75%</td></tr>
+    <tr><td>No proctored test</td><td>0% and an F in the course</td></tr>
+  </tbody>
+</table>
+<h3>Grading scale</h3>
+<table>
+  <thead><tr><th scope="col">Letter</th><th scope="col">Course percentage</th></tr></thead>
+  <tbody>
+    <tr><td>A</td><td>90% to 100%</td></tr>
+    <tr><td>B</td><td>80% to 89.99%</td></tr>
+    <tr><td>C</td><td>70% to 79.99%</td></tr>
+    <tr><td>D</td><td>60% to 69.99%</td></tr>
+    <tr><td>F</td><td>Below 60%</td></tr>
+  </tbody>
+</table>
+<p>Grades are not rounded up. You must complete at least one proctored placement test to pass. If you meet your goal score and have at least 90% on course assignments, you earn an A.</p>
+</main>
+
+<script>
+{
+const W = {assign:0.35, attend:0.15, hours:0.30, tests:0.20};
+const HOURS = [[15,100],[14,99],[13,96],[12,92],[11,89],[10,86],[9,82],[8,79],[7,76],[6,72],[5,69],[4,66],[3,62],[0,0]];
+const TESTS = {0:0,1:75,2:85,3:100};
+const $ = id => document.getElementById(id);
+
+function hoursScore(h){ for (const [min,s] of HOURS) if (h >= min) return s; return 0; }
+function letterOf(p){ const q = Math.round(p*1e6)/1e6; return q>=90?'A':q>=80?'B':q>=70?'C':q>=60?'D':'F'; }
+
+function read(id, max, whole){
+  const el = $(id), err = $(id+'-e'), v = el.value.trim();
+  err.textContent = '';
+  el.removeAttribute('aria-invalid');
+  if (v === '') return null;
+  const n = Number(v);
+  if (!isFinite(n) || n < 0 || n > max){ err.textContent = 'Enter a number from 0 to ' + max + '.'; el.setAttribute('aria-invalid','true'); return null; }
+  if (whole && !Number.isInteger(n)){ err.textContent = 'Enter whole hours only. For example, 8 hours 30 minutes is entered as 8.'; el.setAttribute('aria-invalid','true'); return null; }
+  return n;
+}
+
+function update(announce){
+  const a = read('assign',100), t = read('attend',100), hRaw = read('hours',200,true);
+  const tests = Number($('tests').value);
+  const goal = document.querySelector('input[name=goal]:checked').value === 'yes';
+  if (a === null || t === null || hRaw === null){ $('res').hidden = true; $('empty').hidden = false; if (announce) $('sr').textContent = ''; return; }
+  const h = Math.floor(hRaw);
+  let hs = hoursScore(h);
+  if (goal) hs = Math.max(95, hs);
+  const ts = goal ? 100 : TESTS[tests];
+  const pct = a*W.assign + t*W.attend + hs*W.hours + ts*W.tests;
+  const calc = letterOf(pct);
+  let fin = calc;
+  const notes = [];
+  if (tests === 0){
+    fin = 'F';
+    notes.push('You have not completed a proctored placement test. At least one proctored test is required to pass, so your grade would be F until you take one.');
+    if (goal) notes.push('A goal score only counts on a proctored test.');
+  } else if (goal && a >= 90){
+    fin = 'A';
+    notes.push('You met your goal score and have at least 90% on course assignments, so you earn an A.');
+  } else if (goal && calc !== 'A'){
+    notes.push('You met your goal score. If you raise your course assignments to at least 90%, you earn an A.');
+  }
+  if (h < 3 && tests > 0) notes.push('ALEKS requires at least 3 hours before a proctored test. Check your hours.');
+
+  $('letter').textContent = 'Estimated grade: ' + fin;
+  $('pct').textContent = 'Estimated course percentage: ' + pct.toFixed(2) + '%';
+  const rows = [['Course assignments','35%',a],['Attendance','15%',t],['ALEKS Prep and Learning Hours','30%',hs],['ALEKS placement tests','20%',ts]];
+  $('rows').innerHTML = rows.map(r => '<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+Number(r[2]).toFixed(2)+'%</td></tr>').join('');
+  $('notes').innerHTML = '';
+  for (const n of notes){ const p = document.createElement('p'); p.textContent = n; $('notes').appendChild(p); }
+  $('empty').hidden = true; $('res').hidden = false;
+  if (announce) $('sr').textContent = 'Estimated grade ' + fin + ', ' + pct.toFixed(2) + ' percent.' + (notes.length ? ' ' + notes.join(' ') : '');
+}
+
+$('f').addEventListener('input', () => update(false));
+$('f').addEventListener('change', () => update(true));
+$('f').addEventListener('submit', e => e.preventDefault());
+update(false);
+}
+</script>
+</body>
+</html>
